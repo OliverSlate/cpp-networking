@@ -1,15 +1,14 @@
 #include <net_common.hpp>
-#include <client.hpp>
-#include <server.hpp>
-
-bool isExit = false;
-
-std::vector<char> vBuffer(64);
+#include <discovery_agent.hpp>
 
 int main()
 {
-    Client c;
-    Server s;
-    s.Connect();
+    DiscoveryAgent discovery;
+
+    for (const auto& address : discovery.discover())
+    {
+        std::cout << address.to_string() << '\n';
+    }
+
     return 0;
 }
