@@ -19,19 +19,20 @@ public:
         std::set<asio::ip::address_v4> devices;
         const auto local_addresses = local_ipv4_addresses();
 
-        for (const auto& address : local_addresses)
+        for (const auto &address : local_addresses)
         {
             devices.insert(address);
             const auto bytes = address.to_bytes();
             probe_subnet(asio::ip::network_v4{
-                asio::ip::address_v4{{bytes[0], bytes[1], bytes[2], 0}}, 24}, devices);
+                             asio::ip::address_v4{{bytes[0], bytes[1], bytes[2], 0}}, 24},
+                         devices);
         }
 
         return {devices.begin(), devices.end()};
     }
 
     // Use this overload when the local network is not a /24.
-    AddressList discover(const asio::ip::network_v4& subnet)
+    AddressList discover(const asio::ip::network_v4 &subnet)
     {
         std::set<asio::ip::address_v4> devices;
         probe_subnet(subnet, devices);
@@ -43,7 +44,7 @@ private:
 
     std::chrono::milliseconds response_timeout_;
 
-    static bool is_usable_local_address(const asio::ip::address_v4& address)
+    static bool is_usable_local_address(const asio::ip::address_v4 &address)
     {
         const auto bytes = address.to_bytes();
         return !address.is_loopback() && bytes[0] != 0 &&
@@ -61,7 +62,7 @@ private:
 
         if (!error)
         {
-            for (const auto& result : results)
+            for (const auto &result : results)
             {
                 const auto address = result.endpoint().address();
                 if (address.is_v4() && is_usable_local_address(address.to_v4()))
@@ -91,8 +92,8 @@ private:
         return {addresses.begin(), addresses.end()};
     }
 
-    void probe_subnet(const asio::ip::network_v4& subnet,
-                      std::set<asio::ip::address_v4>& devices) const
+    void probe_subnet(const asio::ip::network_v4 &subnet,
+                      std::set<asio::ip::address_v4> &devices) const
     {
         const auto prefix_length = subnet.prefix_length();
         if (prefix_length > 30)
@@ -109,10 +110,11 @@ private:
                 network + static_cast<std::uint32_t>(host)};
             auto socket = std::make_shared<asio::ip::tcp::socket>(context);
             auto timer = std::make_shared<asio::steady_timer>(context, response_timeout_);
-            auto complete = std::make_shared<std::function<void(const asio::error_code&)>>();
+            auto complete = std::make_shared<std::function<void(const asio::error_code &)>>();
             auto finished = std::make_shared<bool>(false);
 
-            *complete = [&, address, socket, timer, finished](const asio::error_code& connect_error) {
+            *complete = [&, address, socket, timer, finished](const asio::error_code &connect_error)
+            {
                 if (*finished)
                 {
                     return;
@@ -130,18 +132,19 @@ private:
                 }
             };
 
-            timer->async_wait([complete](const asio::error_code& timer_error) {
+            timer->async_wait([complete](const asio::error_code &timer_error)
+                              {
                 if (!timer_error)
                 {
                     (*complete)(asio::error::timed_out);
-                }
-            });
+                } });
             socket->async_connect(asio::ip::tcp::endpoint{address, tcp_probe_port_},
-                [complete](const asio::error_code& connect_error) {
-                    (*complete)(connect_error);
-                });
+                                  [complete](const asio::error_code &connect_error)
+                                  {
+                                      (*complete)(connect_error);
+                                  });
         }
-
+        // big cumshot
         context.run();
     }
 };
